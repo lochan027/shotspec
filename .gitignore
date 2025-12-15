@@ -23,11 +23,13 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
-.env*.local
 .env
+.env*.local
 
-# vercel
+# deployment
 .vercel
+.netlify
+.neon
 
 # typescript
 *.tsbuildinfo
@@ -41,5 +43,15 @@ prisma/*.db-journal
 .vscode
 .idea
 
-# Local Netlify folder
-.netlify
+# test files
+test-*.js
+test-*.py
+
+# temp documentation
+ARCHITECTURE.md
+BUILD_SUMMARY.md
+CHECKLIST.md
+COMMANDS.md
+DEPLOYMENT.md
+MANIFEST.md
+SETUP.md
