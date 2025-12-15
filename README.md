@@ -315,48 +315,7 @@ Read-only view with:
 }
 ```
 
-## 🎯 For Judges: Why ShotSpec Matters
-
-### The Problem with Prompts
-
-Traditional image generation treats prompts as ephemeral strings. This creates:
-- **No version control**: Can't track what changed
-- **No reproducibility**: Same prompt ≠ same image
-- **No programmatic control**: Can't integrate with tools
-- **No structured data**: Can't query or analyze
-
-### ShotSpec's Solution
-
-1. **JSON as Source of Truth**: Every image is derived from a structured spec
-2. **Deterministic Output**: Hash + seed = reproducibility
-3. **Version Control**: Every change is tracked with metadata
-4. **Selective Control**: Lock what matters, iterate on the rest
-5. **API-First*Deployment
-
-**Current Setup:**
-- **Hosting**: Netlify (https://shotspec-app.netlify.app)
-- **Database**: Neon PostgreSQL (serverless, persistent)
-- **Binary Targets**: Prisma configured for Linux (`rhel-openssl-3.0.x`)
-- **Environment**: All secrets managed via Netlify dashboard
-
-**Deploy Steps:**
-1. Push code to GitHub
-2. Connect Netlify to repository
-3. Set environment variables (BRIA_API_KEY, DATABASE_URL, DIRECT_URL)
-4. Deploy automatically on push
-
-**Scaling**: Provider abstraction supports multiple backends (Bria, Replicate, etc.)
-- FIBO generates the image
-- ShotSpec manages creative intent
-- Translation layer bridges structured → natural language
-- Judges can evaluate FIBO's output with perfect reproducibility
-
-### Production Considerations
-
-- **Vercel-Ready**: Deploy with `vercel deploy`
-- **Database**: SQLite (dev) → PostgreSQL (prod)
-- **Scaling**: Provider abstraction supports multiple backends
-- **Cost**: MockProvider enables unlimited free testing
+**Database**: Deployed on Neon (serverless PostgreSQL) for production persistence
 
 ## 🔧 Customization
 
