@@ -2,7 +2,10 @@
 
 > **JSON is the product. Images are derived artifacts.**
 
-ShotSpec is a production-grade web application that provides structured, deterministic control over image generation using Bria FIBO via the Hugging Face Inference API. Unlike traditional prompt playgrounds, ShotSpec treats the JSON specification as the primary creative artifact, enabling version control, reproducibility, and programmatic image generation.
+ShotSpec is a production-grade web application that provides structured, deterministic control over image generation using **Bria AI FIBO 2.3** via direct API integration. Unlike traditional prompt playgrounds, ShotSpec treats the JSON specification as the primary creative artifact, enabling version control, reproducibility, and programmatic image generation.
+
+🌐 **Live Demo**: https://shotspec-app.netlify.app  
+📦 **GitHub**: https://github.com/lochan027/shotspec
 
 ## 🎯 Core Principles
 
@@ -16,15 +19,15 @@ ShotSpec is a production-grade web application that provides structured, determi
 
 ### Tech Stack
 
-- **Framework**: Next.js 15 (App Router)
+- **Framework**: Next.js 16 (App Router with Turbopack)
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
 - **UI Components**: shadcn/ui
 - **State Management**: Zustand
-- **Database**: Prisma + SQLite
+- **Database**: Prisma + PostgreSQL (Neon serverless)
 - **Editor**: Monaco Editor
-- **Image Generation**: Hugging Face Inference API (`@huggingface/inference`)
-- **Hosting**: Vercel-compatible
+- **Image Generation**: Bria AI FIBO 2.3 (direct API)
+- **Hosting**: Netlify (production) / Vercel-compatible
 
 ### Project Structure
 
@@ -120,12 +123,14 @@ Every image is defined by a structured JSON specification:
 - **Speed**: 800-1400ms (simulated)
 - **Output**: Base64-encoded SVG with hash, seed, and visual preview
 
-### FiboProvider (Production)
+### BriaProvider (Production)
 
-- **Purpose**: Production image generation via Bria FIBO
-- **Model**: `briaai/BRIA-2.3` on Hugging Face
-- **Authentication**: Server-side only (`HF_API_TOKEN`)
+- **Purpose**: Production image generation via Bria AI
+- **Model**: FIBO 2.3 via `engine.prod.bria-api.com`
+- **Authentication**: Server-side only (`BRIA_API_KEY`)
+- **Async Generation**: Polls status endpoint every 2 seconds
 - **Rate Limiting**: 20 requests per minute (configurable)
+- **Identity Anchoring**: Explicit subject descriptors for consistent character generation
 
 ### Translation Layer
 
@@ -167,18 +172,21 @@ npm run dev
 ### Environment Variables
 
 Create `.env.local`:
+Bria AI API Key (server-side only)
+BRIA_API_KEY=your_bria_api_key_here
 
-```bash
-# Hugging Face API Token (server-side only)
-HF_API_TOKEN=your_huggingface_token_here
+# Demo Mode (forces MockProvider - set to false for production)
+NEXT_PUBLIC_DEMO_MODE=false
 
-# Demo Mode (forces MockProvider)
-NEXT_PUBLIC_DEMO_MODE=true
-
-# Database
-DATABASE_URL="file:./dev.db"
+# Database (Neon PostgreSQL)
+DATABASE_URL="postgresql://user:password@host/database?sslmode=require"
+DIRECT_URL="postgresql://user:password@host/database?sslmode=require"
 ```
 
+**For demo/offline mode**: Keep `NEXT_PUBLIC_DEMO_MODE=true`  
+**For production**: Set valid `BRIA_API_KEY` and Neon database URLs, set demo mode to `false`
+
+**Get your Bria API key**: Contact Bria AI or visit their developer portal
 **For demo/offline mode**: Keep `NEXT_PUBLIC_DEMO_MODE=true`  
 **For production**: Set valid `HF_API_TOKEN` and set demo mode to `false`
 
@@ -272,11 +280,12 @@ Read-only view with:
 **Behavior:**
 - Locked sections cannot be edited
 - Attempting to edit shows toast warning
-- Green lock icon indicates active lock
-- Locks preserved during generation
-
-## 🔒 Security & Best Practices
-
+- GreAPI Key Security**: `BRIA_API_KEY` is server-side only, never exposed to client
+2. **Rate Limiting**: 20 requests/minute (adjustable in API route)
+3. **Input Validation**: Zod schema validation on all specs
+4. **SQL Safety**: Prisma provides SQL injection protection with parameterized queries
+5. **Type Safety**: Full TypeScript coverage with strict mode
+6. **Database Security**: Connection pooling with SSL for Neon PostgreSQL
 1. **Token Security**: `HF_API_TOKEN` is server-side only, never sent to client
 2. **Rate Limiting**: 20 requests/minute (adjustable in API route)
 3. **Input Validation**: Zod schema validation on all specs
@@ -286,14 +295,19 @@ Read-only view with:
 ## 📊 Data Model
 
 ### ShotVersion (Prisma)
-
-```prisma
-model ShotVersion {
-  id          String   @id @default(cuid())
-  createdAt   DateTime @default(now())
-  label       String
-  specJson    String   // JSON as text
+@db.Text // JSON as text (large field)
   specHash    String   // SHA-256 of canonical JSON
+  imageBase64 String   @db.Text // base64 encoded image (large field)
+  provider    String   // "mock" | "bria"
+  seed        Int
+  durationMs  Int
+  
+  @@index([createdAt])
+  @@index([specHash])
+}
+```
+
+**Database**: Deployed on Neon (serverless PostgreSQL) for production persistencepecHash    String   // SHA-256 of canonical JSON
   imageBase64 String   // base64 encoded image
   provider    String   // "mock" | "fibo"
   seed        Int
@@ -317,12 +331,21 @@ Traditional image generation treats prompts as ephemeral strings. This creates:
 2. **Deterministic Output**: Hash + seed = reproducibility
 3. **Version Control**: Every change is tracked with metadata
 4. **Selective Control**: Lock what matters, iterate on the rest
-5. **API-First**: Build tools, automation, and pipelines on top
+5. **API-First*Deployment
 
-### FIBO Integration
+**Current Setup:**
+- **Hosting**: Netlify (https://shotspec-app.netlify.app)
+- **Database**: Neon PostgreSQL (serverless, persistent)
+- **Binary Targets**: Prisma configured for Linux (`rhel-openssl-3.0.x`)
+- **Environment**: All secrets managed via Netlify dashboard
 
-**ShotSpec uses FIBO, not replaces it.**
+**Deploy Steps:**
+1. Push code to GitHub
+2. Connect Netlify to repository
+3. Set environment variables (BRIA_API_KEY, DATABASE_URL, DIRECT_URL)
+4. Deploy automatically on push
 
+**Scaling**: Provider abstraction supports multiple backends (Bria, Replicate, etc.)
 - FIBO generates the image
 - ShotSpec manages creative intent
 - Translation layer bridges structured → natural language
@@ -352,16 +375,19 @@ class CustomProvider extends ImageProvider {
   name = 'custom'
   
   async generate(translation: TranslatedPrompt): Promise<string> {
-    // Your implementation
-    return base64Image
-  }
+    // YouBRIA_API_KEY` is set correctly (contact Bria AI for access)
+- Check rate limiting (max 20/min)
+- Review Netlify function logs for detailed errors
+- Ensure database connection is working (check DATABASE_URL)
 }
 ```
 
 ### Styling
+ (development)
+npx prisma migrate reset
 
-- Modify `tailwind.config.ts` for theme changes
-- Edit `app/globals.css` for dark mode colors
+# Push schema to production
+npx prisma db pushlobals.css` for dark mode colors
 - All components use Tailwind + shadcn/ui
 
 ## 🐛 Troubleshooting
