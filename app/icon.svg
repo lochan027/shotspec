@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#0A0A0A"/>
+  
+  <!-- Camera aperture blades forming 'S' -->
+  <g transform="translate(32, 32)">
+    <!-- Top aperture blade -->
+    <path d="M 0,-16 L 6,-12 L 4,-4 L -2,-8 Z" fill="#F5C77A" opacity="0.9"/>
+    <!-- Right blade -->
+    <path d="M 12,-8 L 16,0 L 8,4 L 4,0 Z" fill="#F5C77A" opacity="0.8"/>
+    <!-- Bottom blade -->
+    <path d="M 8,8 L 4,16 L -4,12 L 0,6 Z" fill="#F5C77A" opacity="0.9"/>
+    <!-- Left blade -->
+    <path d="M -12,4 L -6,8 L -8,0 L -14,-4 Z" fill="#F5C77A" opacity="0.8"/>
+    
+    <!-- Center lens circle -->
+    <circle cx="0" cy="0" r="6" fill="#0A0A0A" stroke="#F5C77A" stroke-width="1.5"/>
+    
+    <!-- JSON bracket accents -->
+    <text x="-22" y="4" font-family="monospace" font-size="12" fill="#F5C77A" opacity="0.6">{</text>
+    <text x="16" y="4" font-family="monospace" font-size="12" fill="#F5C77A" opacity="0.6">}</text>
+  </g>
+</svg>
